@@ -1,0 +1,37 @@
+<div class="row">
+  <div class="col-md-8 offset-md-2">
+    <div class="card">
+      <div class="card-header">
+        Cargar archivo Excel para generar TXT Banco
+      </div>
+      <div class="card-body">
+        <p class="text-muted">
+          Formato esperado de columnas:
+        </p>
+        <ul>
+          <li>A: Company (nombre cliente origen)</li>
+          <li>B: Nombre beneficiario</li>
+          <li>C: RUT beneficiario</li>
+          <li>D: Tipo de documento</li>
+          <li>E: Número de documento</li>
+          <li>F: Monto</li>
+          <li>G: Banco beneficiario</li>
+          <li>H: Tipo cuenta (corriente/vista)</li>
+          <li>I: Número de cuenta</li>
+          <li>J: Email beneficiario</li>
+        </ul>
+
+        <%= form_with url: uploads_path, local: true, html: { multipart: true } do |f| %>
+          <div class="mb-3">
+            <%= f.label :file, "Archivo Excel", class: "form-label" %>
+            <%= f.file_field :file, accept: ".xlsx,.xls", class: "form-control" %>
+          </div>
+
+          <div class="d-grid gap-2">
+            <%= f.submit "Generar archivo TXT", class: "btn btn-primary" %>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  </div>
+</div>

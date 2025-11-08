@@ -1,0 +1,30 @@
+<h1>Destinatarios recientes</h1>
+
+<table class="table table-sm table-striped mt-3">
+  <thead>
+    <tr>
+      <th>Nombre</th>
+      <th>RUT</th>
+      <th>Banco</th>
+      <th>Cuenta</th>
+      <th>Email</th>
+      <th>Último uso</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <% @recipients.each do |r| %>
+      <tr>
+        <td><%= r.payee_name %></td>
+        <td><%= r.payee_rut %></td>
+        <td><%= r.bank_name %></td>
+        <td><%= "#{r.account_type} #{r.account_number}" %></td>
+        <td><%= r.email %></td>
+        <td><%= r.last_used_at&.strftime("%d-%m-%Y %H:%M") %></td>
+        <td>
+          <%= link_to "Ver", r, class: "btn btn-sm btn-outline-secondary" %>
+        </td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>
