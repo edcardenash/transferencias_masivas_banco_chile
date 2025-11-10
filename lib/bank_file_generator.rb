@@ -38,13 +38,16 @@ class BankFileGenerator
     charge_account = company_cfg.charge_account
     payee_rut      = t.payee_rut
     payee_name     = t.payee_name.to_s
-    payee_account  = t.payee_account_number.to_s
     bank_rut       = bank_cfg.rut
     amount         = t.amount.to_i
     email          = t.email.to_s
 
-    concept        = "#{t.document_type} #{t.document_number}".strip
-    subject_text   = concept
+    payee_account_raw = t.payee_account_number.to_s
+    concept_raw       = "#{t.document_type} #{t.document_number}".strip
+
+    payee_account = sanitize_account(payee_account_raw)
+    concept       = sanitize_text(concept_raw)
+    subject_text  = concept
 
     bank_rut_clean     = clean_rut(bank_rut)
     default_bank_clean = clean_rut(DEFAULT_BANK_RUT)
@@ -129,6 +132,16 @@ class BankFileGenerator
     s = value.to_s
     s = s[-length..] if s.length > length
     s.rjust(length, char)
+  end
+
+  def self.sanitize_account(raw)
+    raw.to_s.gsub(/\D/, "")
+  end
+
+  def self.sanitize_text(raw)
+    s = raw.to_s
+    s = ActiveSupport::Inflector.transliterate(s)
+    s.gsub(/[^A-Za-z0-9 ]/, "")
   end
 
   def self.map_account_type(raw)
