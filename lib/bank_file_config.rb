@@ -38,7 +38,30 @@ module BankFileConfig
   end
 
   def self.find_bank_by_name(name)
-    banks.find { |b| b.name.casecmp?(name.to_s.strip) }
+    needle = normalize_name(name)
+    return nil if needle.blank?
+
+    # 1) Match exacto normalizado
+    exact = banks.find do |b|
+      normalize_name(b.name) == needle
+    end
+    return exact if exact
+
+    # 2) Match por tokens (alias, nombres abreviados, etc.)
+    needle_tokens = needle.split(" ")
+
+    banks.each do |b|
+      bank_normalized = normalize_name(b.name)
+      bank_tokens     = bank_normalized.split(" ")
+
+      # Caso típico: "estado" -> ["estado"] contra ["banco","estado"]
+      # Matchea si TODOS los tokens del alias están contenidos en el nombre del banco
+      if (needle_tokens - bank_tokens).empty?
+        return b
+      end
+    end
+
+    nil
   end
 
   def self.default_bank
@@ -48,5 +71,23 @@ module BankFileConfig
 
   def self.clean_rut(rut)
     rut.to_s.gsub(/[^0-9Kk]/, "").upcase
+  end
+
+  def self.normalize_name(str)
+    s = str.to_s
+
+    # Quitar tildes y caracteres especiales (áéíóúñ -> aeioun)
+    s = ActiveSupport::Inflector.transliterate(s)
+
+    # Minúsculas
+    s = s.downcase
+
+    # Quitar puntuación simple
+    s = s.gsub(/[.,;]/, " ")
+
+    # Colapsar espacios múltiples y recortar
+    s = s.gsub(/\s+/, " ").strip
+
+    s
   end
 end

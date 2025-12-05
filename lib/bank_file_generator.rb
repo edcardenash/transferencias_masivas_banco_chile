@@ -32,7 +32,13 @@ class BankFileGenerator
     company_cfg = BankFileConfig.find_company_by_name(t.company_name)
     raise "Company no encontrada para '#{t.company_name}'" unless company_cfg
 
-    bank_cfg = BankFileConfig.find_bank_by_name(t.bank_name) || BankFileConfig.default_bank
+    if t.bank_name.blank?
+      # Si quieres, aquí sí puedes forzar Banco de Chile como default explícito
+      bank_cfg = BankFileConfig.default_bank
+    else
+      bank_cfg = BankFileConfig.find_bank_by_name(t.bank_name)
+      raise "Banco no configurado para '#{t.bank_name}'" if bank_cfg.nil?
+    end
 
     company_rut    = company_cfg.rut
     charge_account = company_cfg.charge_account
