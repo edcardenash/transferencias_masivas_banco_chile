@@ -30,11 +30,16 @@ gem 'devise'
 
 gem 'pundit'
 
-gem 'bootstrap', '~> 5.1.3'
+## Using Bootstrap via CDN in layouts; avoid bootstrap gem which requires a Sass engine
+# gem 'bootstrap'
 
 gem 'jquery-rails'
 
 gem "roo"
+# gem 'saasc'  # removed: not found on rubygems.org — replace with git/path if this is a private gem
+
+## Removed `sassc-rails` to avoid native compilation on macOS (using plain CSS instead)
+# gem 'sassc-rails'
 
 # Use Redis adapter to run Action Cable in production
 # gem "redis", ">= 4.0.1"
