@@ -1,4 +1,6 @@
 class Recipient < ApplicationRecord
+  has_many :transfers, dependent: :restrict_with_error
+
   validates :payee_name, presence: true, length: { maximum: 100 }
   validates :payee_rut,  presence: true, length: { maximum: 12 }
   validates :bank_name,  presence: true

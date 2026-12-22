@@ -1,0 +1,141 @@
+<div class="d-flex justify-content-between align-items-center">
+  <h1>Transferencias</h1>
+  <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#newTransferModal">
+    Agregar transferencia
+  </button>
+</div>
+
+<p class="text-muted">
+  Agrega transferencias usando destinatarios guardados, selecciona las que quieras y genera un archivo por empresa pagadora.
+</p>
+
+<%= form_with url: transfer_files_path, method: :post, id: "generate-files-form", class: "mb-3" do %>
+  <%= submit_tag "Generar TXT de seleccionadas", class: "btn btn-success" %>
+<% end %>
+
+<% if @transfers.any? %>
+  <div class="table-responsive">
+    <table class="table table-sm table-striped align-middle">
+      <thead>
+        <tr>
+          <th scope="col">Seleccionar</th>
+          <th scope="col">Empresa pagadora</th>
+          <th scope="col">Destinatario</th>
+          <th scope="col">Documento</th>
+          <th scope="col">Monto</th>
+          <th scope="col">Agregada</th>
+          <th scope="col"></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @transfers.each do |transfer| %>
+          <tr>
+            <td>
+              <%= check_box_tag "transfer_ids[]", transfer.id, false,
+                                form: "generate-files-form",
+                                aria: { label: "Seleccionar transferencia de #{transfer.recipient.payee_name}" } %>
+            </td>
+            <td><%= transfer.company_name %></td>
+            <td>
+              <%= transfer.recipient.payee_name %><br>
+              <small class="text-muted"><%= transfer.recipient.payee_rut %> · <%= transfer.recipient.bank_name %></small>
+            </td>
+            <td><%= "#{transfer.document_type} #{transfer.document_number}" %></td>
+            <td><%= number_with_delimiter(transfer.amount, delimiter: ".") %></td>
+            <td><%= l(transfer.created_at, format: :short) %></td>
+            <td>
+              <%= button_to "Eliminar", transfer_path(transfer), method: :delete,
+                            class: "btn btn-sm btn-outline-danger",
+                            form: { data: { turbo_confirm: "¿Eliminar esta transferencia?" } } %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% else %>
+  <div class="alert alert-info">Aún no has agregado transferencias.</div>
+<% end %>
+
+<div class="modal fade" id="newTransferModal" tabindex="-1" aria-labelledby="newTransferModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <%= form_with model: @transfer, url: transfers_path, local: true do |form| %>
+        <div class="modal-header">
+          <h2 class="modal-title fs-5" id="newTransferModalLabel">Agregar transferencia</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body">
+          <% if @transfer.errors.any? %>
+            <div class="alert alert-danger">
+              <ul class="mb-0">
+                <% @transfer.errors.full_messages.each do |message| %>
+                  <li><%= message %></li>
+                <% end %>
+              </ul>
+            </div>
+          <% end %>
+
+          <div class="mb-3" data-controller="recipient-search"
+               data-recipient-search-url-value="<%= search_recipients_path %>">
+            <%= label_tag :recipient_search, "Buscar destinatario", class: "form-label" %>
+            <%= form.hidden_field :recipient_id, data: { recipient_search_target: "id" } %>
+            <div class="position-relative">
+              <%= text_field_tag :recipient_search,
+                                 (@transfer.recipient && "#{@transfer.recipient.payee_name} — #{@transfer.recipient.payee_rut} — #{@transfer.recipient.bank_name}"),
+                                 class: "form-control",
+                                 autocomplete: "off",
+                                 role: "combobox",
+                                 aria: { autocomplete: "list", controls: "recipient-search-results", expanded: "false", required: "true" },
+                                 placeholder: "Escribe un nombre o RUT",
+                                 data: {
+                                   recipient_search_target: "query",
+                                   action: "input->recipient-search#search keydown->recipient-search#navigate"
+                                 } %>
+              <div id="recipient-search-results"
+                   class="list-group position-absolute w-100"
+                   role="listbox"
+                   data-recipient-search-target="results"></div>
+            </div>
+            <div class="form-text" aria-live="polite" data-recipient-search-target="status">
+              Escribe al menos 2 caracteres para buscar.
+            </div>
+          </div>
+          <div class="mb-3">
+            <%= form.label :company_name, "Empresa que paga", class: "form-label" %>
+            <%= form.select :company_name, options_for_select(@companies.map(&:name), @transfer.company_name),
+                            { prompt: "Selecciona una empresa" },
+                            class: "form-select", required: true %>
+            <% if @companies.empty? %>
+              <div class="form-text text-danger">No hay empresas configuradas en BANK_FILE_COMPANIES.</div>
+            <% end %>
+          </div>
+          <div class="mb-3">
+            <%= form.label :document_type, "Tipo de documento", class: "form-label" %>
+            <%= form.text_field :document_type, class: "form-control", required: true, maxlength: 100 %>
+          </div>
+          <div class="mb-3">
+            <%= form.label :document_number, "Número de documento", class: "form-label" %>
+            <%= form.text_field :document_number, class: "form-control", required: true, maxlength: 100 %>
+          </div>
+          <div class="mb-3">
+            <%= form.label :amount, "Monto", class: "form-label" %>
+            <%= form.number_field :amount, class: "form-control", required: true, min: 1, max: 99_999_999_999, step: 1 %>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <%= form.submit "Agregar", class: "btn btn-primary" %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div>
+
+<% if @show_transfer_modal %>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      bootstrap.Modal.getOrCreateInstance(document.getElementById("newTransferModal")).show();
+    });
+  </script>
+<% end %>

@@ -52,6 +52,12 @@ RSpec.describe BankFileGenerator do
     end.to raise_error(ArgumentError, "El monto debe ser un entero positivo.")
   end
 
+  it "rejects amounts wider than the bank file field" do
+    expect do
+      BankFileGenerator.parse_amount(100_000_000_000)
+    end.to raise_error(ArgumentError, "El monto debe ser un entero positivo.")
+  end
+
   it "rejects an unrecognized external-bank account type" do
     expect do
       BankFileGenerator.build_line_from_transfer(

@@ -142,7 +142,7 @@ class BankFileGenerator
 
   def self.parse_amount(value)
     amount = BigDecimal(value.to_s)
-    unless amount.finite? && amount.positive? && amount.frac.zero?
+    unless amount.finite? && amount.positive? && amount.frac.zero? && amount <= 99_999_999_999
       raise ArgumentError, "El monto debe ser un entero positivo."
     end
 

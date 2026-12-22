@@ -5,6 +5,7 @@ Aplicación Ruby on Rails que permite leer archivos Excel (.xlsx) con solicitude
 
 Propósito: simplificar la preparación de transferencias electrónicas (TEF) masivas sin ejecutar pagos automáticamente.
 El sistema genera archivos compatibles con el portal bancario para su carga manual segura.
+Banco de Chile no ofrece una herramienta para generar directamente el archivo `.txt`; solo entrega un PDF con las indicaciones para construirlo, lo que vuelve el proceso engorroso y propenso a errores.
 
 ---
 
@@ -20,6 +21,8 @@ El sistema genera archivos compatibles con el portal bancario para su carga manu
   - Otros bancos → código `TOB`, 219 caracteres, incluye tipo de cuenta (`CTD` / `JUV`) en las posiciones 217–219.
 - La longitud indicada es en caracteres; los bytes pueden variar cuando el registro contiene caracteres UTF-8 multibyte.
 - Persistencia de destinatarios (modelo `Recipient`) con sus datos bancarios e historial de uso.
+- Permite agregar transferencias desde la aplicación usando destinatarios guardados y generar TXT para las seleccionadas, agrupados por empresa pagadora. Cuando se generan varios archivos, se descargan en un ZIP.
+- La carga por Excel sigue disponible como alternativa.
 - Configuración dinámica por variables de entorno (`BANK_FILE_COMPANIES`, `BANK_FILE_BANKS`).
 - Interfaz web simple (Bootstrap 5) para cargar el Excel y descargar el `.txt`.
 - Listo para desplegar en Heroku con PostgreSQL.
@@ -86,7 +89,18 @@ Abrir en el navegador:
 
 ---
 
+## Transferencias desde la aplicación
+
+En **Transferencias**, busca un destinatario guardado por nombre o RUT y selecciona una sugerencia; luego indica la empresa pagadora, el tipo y número de documento y el monto.
+Luego selecciona las transferencias que quieras incluir y genera los archivos. Se crea un `.txt` por empresa y por cada grupo de hasta 30 transferencias, con el nombre de la empresa y la fecha; si se generan varios archivos, se entregan en un ZIP.
+La carga por Excel permanece disponible en **Cargar Excel**.
+
+---
+
 ## Estructura del archivo Excel
+
+Se incluye la plantilla [formato-transferencias.xlsx](docs/formato-transferencias.xlsx) para que el usuario la complete y cargue a la aplicación.
+Debes generar un archivo distinto por cada empresa que paga: todas las filas de un mismo archivo deben corresponder a la misma empresa.
 
 El sistema espera un archivo con las siguientes columnas:
 
@@ -223,7 +237,7 @@ lib/
 
 ## Licencia
 
-MIT License © 2025 — Desarrollado por [Tu Nombre o Empresa]
+MIT License © 2025 — Desarrollado por Edgar Cárdenas
 Puede usarse y adaptarse libremente con atribución.
 
 ---
