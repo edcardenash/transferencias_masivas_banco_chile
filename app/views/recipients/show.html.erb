@@ -1,0 +1,36 @@
+<div class="d-flex justify-content-between align-items-center">
+  <h1>Destinatario</h1>
+  <div>
+    <%= link_to "Editar", edit_recipient_path(@recipient), class: "btn btn-primary" %>
+    <%= link_to "Volver", recipients_path, class: "btn btn-outline-secondary" %>
+  </div>
+</div>
+
+<dl class="row mt-3">
+  <dt class="col-sm-3">Empresa</dt>
+  <dd class="col-sm-9"><%= @recipient.company_name %></dd>
+
+  <dt class="col-sm-3">Nombre</dt>
+  <dd class="col-sm-9"><%= @recipient.payee_name %></dd>
+
+  <dt class="col-sm-3">RUT</dt>
+  <dd class="col-sm-9"><%= @recipient.payee_rut %></dd>
+
+  <dt class="col-sm-3">Banco</dt>
+  <dd class="col-sm-9"><%= @recipient.bank_name %></dd>
+
+  <dt class="col-sm-3">RUT del banco</dt>
+  <dd class="col-sm-9"><%= @recipient.bank_rut %></dd>
+
+  <dt class="col-sm-3">Tipo de cuenta</dt>
+  <dd class="col-sm-9"><%= @recipient.account_type %></dd>
+
+  <dt class="col-sm-3">Número de cuenta</dt>
+  <dd class="col-sm-9"><%= @recipient.account_number %></dd>
+
+  <dt class="col-sm-3">Email</dt>
+  <dd class="col-sm-9"><%= @recipient.email %></dd>
+
+  <dt class="col-sm-3">Último uso</dt>
+  <dd class="col-sm-9"><%= @recipient.last_used_at&.strftime("%d-%m-%Y %H:%M") %></dd>
+</dl>

@@ -1,0 +1,30 @@
+<%= form_with model: recipient do |form| %>
+  <% if recipient.errors.any? %>
+    <div class="alert alert-danger">
+      <ul class="mb-0">
+        <% recipient.errors.full_messages.each do |message| %>
+          <li><%= message %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <% [
+    [:company_name, "Empresa"],
+    [:payee_name, "Nombre"],
+    [:payee_rut, "RUT"],
+    [:bank_name, "Banco"],
+    [:bank_rut, "RUT del banco"],
+    [:account_type, "Tipo de cuenta"],
+    [:account_number, "Número de cuenta"],
+    [:email, "Email"]
+  ].each do |attribute, label| %>
+    <div class="mb-3">
+      <%= form.label attribute, label, class: "form-label" %>
+      <%= form.text_field attribute, class: "form-control" %>
+    </div>
+  <% end %>
+
+  <%= form.submit "Guardar cambios", class: "btn btn-primary" %>
+  <%= link_to "Cancelar", recipient_path(recipient), class: "btn btn-outline-secondary" %>
+<% end %>

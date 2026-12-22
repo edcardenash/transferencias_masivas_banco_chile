@@ -10,19 +10,20 @@ El sistema genera archivos compatibles con el portal bancario para su carga manu
 
 ## Características principales
 
-- Soporta encabezado en la primera fila (A–J) o archivos sin encabezado: las columnas se pueden mapear desde la interfaz antes de procesar.
-- Validaciones por fila: RUT (formato básico), banco existente en `BANK_FILE_BANKS`, cuenta y monto válidos (> 0). Las filas inválidas se omiten y se listan en un informe de errores descargable.
-- Tipos de archivo aceptados: .xlsx (recomendado) y .xls; tamaño máximo por carga configurable (por defecto 5 MB).
-- Codificación UTF-8; caracteres especiales se normalizan y se truncan según las longitudes requeridas por el formato bancario.
-- Previsualización de importación: vista previa de las n primeras filas, conteo de filas válidas/invalidas y total acumulado antes de generar el `.txt`.
-- Registro de auditoría: se guarda el resultado de la importación con motivo de error por fila (línea, razón) para facilitar correcciones y reintentos.
-- Genera archivos .txt de 216 o 220 caracteres por línea según el banco:
+- Lee las columnas A–J en un orden fijo. Se permite una fila de encabezado cuando la celda C contiene “RUT”; no hay mapeo de columnas desde la interfaz.
+- Omite filas vacías. Si una fila con datos no es válida, cancela la generación e informa el número de fila para que se corrija y se vuelva a cargar.
+- Acepta archivos `.xlsx` y `.xls` de hasta 5 MB.
+- Valida el formato básico del RUT, la empresa y el banco configurados, la cuenta numérica, el correo y que el monto sea un entero positivo.
+- Genera el archivo antes de guardar los cambios de destinatarios; si el procesamiento falla, no persiste actualizaciones parciales.
+- Genera archivos `.txt` UTF-8 con registros de 216 o 219 caracteres según el banco:
   - Banco de Chile → código `TEC`, 216 caracteres.
-  - Otros bancos → código `TOB`, 220 caracteres, incluye tipo de cuenta (`CTD` / `JUV`).
+  - Otros bancos → código `TOB`, 219 caracteres, incluye tipo de cuenta (`CTD` / `JUV`) en las posiciones 217–219.
+- La longitud indicada es en caracteres; los bytes pueden variar cuando el registro contiene caracteres UTF-8 multibyte.
 - Persistencia de destinatarios (modelo `Recipient`) con sus datos bancarios e historial de uso.
 - Configuración dinámica por variables de entorno (`BANK_FILE_COMPANIES`, `BANK_FILE_BANKS`).
 - Interfaz web simple (Bootstrap 5) para cargar el Excel y descargar el `.txt`.
 - Listo para desplegar en Heroku con PostgreSQL.
+- Las rutas permanecen públicas y no requieren inicio de sesión.
 
 ---
 
@@ -42,8 +43,8 @@ El sistema genera archivos compatibles con el portal bancario para su carga manu
 
 ## Requisitos
 
-- Ruby 3.2+
-- Rails 7+
+- Ruby 3.4.3 (versión fijada en el proyecto)
+- Rails 7.1+
 - PostgreSQL 14+
 - Bundler instalado (`gem install bundler`)
 - Heroku CLI y GitHub CLI (opcional para despliegue)
@@ -63,9 +64,7 @@ bundle install
 # Configurar base de datos
 rails db:create db:migrate
 
-# Cargar variables de entorno
-cp .env.example .env
-# Editar .env con tus datos
+# Crear .env en la raíz y agregar BANK_FILE_COMPANIES y BANK_FILE_BANKS
 ````
 
 Ejemplo de `.env` válido:
@@ -120,8 +119,10 @@ La longitud depende del tipo de banco:
 
 ### Otros bancos (TOB)
 
-* 220 caracteres por línea.
-* Incluye `CTD` / `JUV` en posiciones 217–219 y espacio final (220).
+* 219 caracteres por línea.
+* Incluye `CTD` / `JUV` en posiciones 217–219; no agrega un carácter final en la posición 220.
+* La cantidad de bytes puede ser mayor que la longitud en caracteres si hay letras acentuadas u otros caracteres UTF-8 multibyte.
+* Si el tipo de cuenta está vacío, se usa `CTD`; un valor no reconocido cancela la carga.
 
 Ejemplo (resumen de posiciones):
 
@@ -141,7 +142,6 @@ Ejemplo (resumen de posiciones):
 | Asunto                       | 137–166  | 30       | Espacios        |
 | Email                        | 167–216  | 50       | Espacios        |
 | Tipo cuenta (solo TOB)       | 217–219  | 3        | CTD/JUV         |
-| Filler final (solo TOB)      | 220      | 1        | Espacio         |
 
 ---
 
@@ -162,6 +162,7 @@ t.datetime :last_used_at
 ```
 
 Cada vez que se carga un Excel, los destinatarios se crean o actualizan automáticamente.
+La tabla tiene índices para buscar por RUT/banco/cuenta y ordenar por último uso; la combinación no está declarada única.
 
 ---
 
@@ -192,9 +193,10 @@ bundle exec rspec
 
 Incluye tests para:
 
-* Validaciones de modelo `Recipient`.
-* Formato del archivo bancario (longitud, padding, TEC/TOB).
-* Parser de Excel.
+* Formato básico del RUT y email del modelo `Recipient`.
+* Longitud de los registros TEC/TOB y validación de monto/tipo de cuenta.
+* Generación desde filas de Excel, errores de validación y ausencia de persistencia parcial.
+* Renderizado de las vistas show/edit de destinatarios.
 
 ---
 
@@ -208,8 +210,7 @@ app/
  ├─ models/
  │   └─ recipient.rb
  ├─ services/
- │   ├─ excel_to_bank_file.rb
- │   └─ bank_file_generator.rb
+ │   └─ excel_to_bank_file.rb
  └─ views/
      ├─ uploads/new.html.erb
      └─ recipients/

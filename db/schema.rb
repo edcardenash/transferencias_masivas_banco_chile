@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2025_11_07_020448) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_22_120300) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -26,6 +26,8 @@ ActiveRecord::Schema[7.1].define(version: 2025_11_07_020448) do
     t.datetime "last_used_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.index ["last_used_at"], name: "index_recipients_on_last_used_at"
+    t.index ["payee_rut", "bank_name", "account_number"], name: "index_recipients_on_payee_bank_account"
   end
 
 end

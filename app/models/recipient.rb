@@ -6,5 +6,16 @@ class Recipient < ApplicationRecord
   validates :email, allow_blank: true,
                     format: { with: URI::MailTo::EMAIL_REGEXP }
 
-  scope :recent, -> { order(last_used_at: :desc) }
+  validate :payee_rut_has_basic_format
+
+  scope :recent, -> { order(Arel.sql("last_used_at DESC NULLS LAST")) }
+
+  private
+
+  def payee_rut_has_basic_format
+    normalized_rut = payee_rut.to_s.gsub(/[^0-9Kk]/, "").upcase
+    return if normalized_rut.match?(/\A\d{7,8}[0-9K]\z/)
+
+    errors.add(:payee_rut, "debe tener entre 7 y 8 dígitos y un dígito verificador")
+  end
 end

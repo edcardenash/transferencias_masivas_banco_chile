@@ -1,4 +1,5 @@
 require_relative "bank_file_config"
+require "bigdecimal"
 
 class BankFileGenerator
   MAX_PER_FILE = 30
@@ -45,7 +46,7 @@ class BankFileGenerator
     payee_rut      = t.payee_rut
     payee_name     = t.payee_name.to_s
     bank_rut       = bank_cfg.rut
-    amount         = t.amount.to_i
+    amount         = parse_amount(t.amount)
     email          = t.email.to_s
 
     payee_account_raw = t.payee_account_number.to_s
@@ -61,7 +62,7 @@ class BankFileGenerator
     # TEC = Banco de Chile, TOB = otros bancos
     is_banco_chile  = (bank_rut_clean == default_bank_clean)
     operation_code  = is_banco_chile ? "TEC" : "TOB"
-    account_type_code = map_account_type(t.payee_account_type) # CTD / JUV
+    account_type_code = is_banco_chile ? nil : map_account_type(t.payee_account_type)
 
     line = +""
 
@@ -112,10 +113,9 @@ class BankFileGenerator
     # Hasta aquí, SIEMPRE vamos en 216 chars (layout TEF que ya sabemos que el banco acepta)
     expected_length = 216
 
-    # Para TOB (otros bancos): agregamos tipo de cuenta y filler
+    # Para TOB (otros bancos): agregamos el tipo de cuenta
     unless is_banco_chile
       line << account_type_code  # 217–219 (CTD/JUV)
-      # line << " "                # 220 (filler)
       expected_length = 219
     end
 
@@ -140,6 +140,17 @@ class BankFileGenerator
     s.rjust(length, char)
   end
 
+  def self.parse_amount(value)
+    amount = BigDecimal(value.to_s)
+    unless amount.finite? && amount.positive? && amount.frac.zero?
+      raise ArgumentError, "El monto debe ser un entero positivo."
+    end
+
+    amount.to_i
+  rescue ArgumentError
+    raise ArgumentError, "El monto debe ser un entero positivo."
+  end
+
   def self.sanitize_account(raw)
     raw.to_s.gsub(/\D/, "")
   end
@@ -158,7 +169,9 @@ class BankFileGenerator
     when "vista", "cuenta vista", "chequera electronica", "juv"
       "JUV"
     else
-      "CTD"
+      return "CTD" if v.blank?
+
+      raise ArgumentError, "Tipo de cuenta no reconocido."
     end
   end
 end
